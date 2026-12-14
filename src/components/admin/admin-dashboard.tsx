@@ -7,8 +7,10 @@ import { OrderHistoryDTO } from '@/lib/order-types';
 import { AdminProductsTab } from './admin-products-tab';
 import { AdminCategoriesTab } from './admin-categories-tab';
 import { AdminOrdersTab } from './admin-orders-tab';
+import { AdminAnalyticsTab } from './admin-analytics-tab';
 import {
   AlertTriangle,
+  BarChart3,
   Boxes,
   FolderTree,
   PackageCheck,
@@ -20,7 +22,7 @@ interface AdminDashboardProps {
   adminName: string;
 }
 
-type AdminTab = 'products' | 'categories' | 'orders';
+type AdminTab = 'products' | 'categories' | 'orders' | 'analytics';
 
 export function AdminDashboard({ adminName }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('products');
@@ -174,6 +176,19 @@ export function AdminDashboard({ adminName }: AdminDashboardProps) {
             <ShoppingBag className="h-4 w-4" />
             <span>Orders ({orders.length})</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('analytics')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
+              activeTab === 'analytics'
+                ? 'bg-[#f59e0b] text-black'
+                : 'border border-[#374151] bg-[#0f1117] text-[#d1d5db] hover:border-[#f59e0b]'
+            }`}
+          >
+            <BarChart3 className="h-4 w-4" />
+            <span>Analytics</span>
+          </button>
         </div>
       </div>
 
@@ -252,7 +267,7 @@ export function AdminDashboard({ adminName }: AdminDashboardProps) {
           onRefresh={loadAll}
           onNotify={notify}
         />
-      ) : (
+      ) : activeTab === 'orders' ? (
         <AdminOrdersTab
           orders={orders}
           statusFilter={orderStatusFilter}
@@ -260,6 +275,8 @@ export function AdminDashboard({ adminName }: AdminDashboardProps) {
           onRefresh={loadAll}
           onNotify={notify}
         />
+      ) : (
+        <AdminAnalyticsTab />
       )}
     </div>
   );

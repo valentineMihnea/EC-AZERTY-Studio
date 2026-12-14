@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import prisma from '@/lib/prisma';
 import { formatPrice, toCatalogProductDTO } from '@/lib/catalog';
+import { getProductRecommendations } from '@/lib/recommendations';
 import { StockBadge } from '@/components/catalog/stock-badge';
 import { ProductGallery } from '@/components/catalog/product-gallery';
 import { ProductSpecs } from '@/components/catalog/product-specs';
@@ -30,21 +31,8 @@ async function ProductDetailContent({ params }: { params: Promise<{ slug: string
 
   const product = toCatalogProductDTO(rawProduct);
 
-  const rawRelated = await prisma.product.findMany({
-    where: {
-      categoryId: rawProduct.categoryId,
-      id: { not: rawProduct.id },
-    },
-    take: 3,
-    orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
-    include: {
-      category: {
-        select: { id: true, name: true, slug: true },
-      },
-    },
-  });
-
-  const relatedProducts = rawRelated.map(toCatalogProductDTO);
+  const { similarProducts, frequentlyBoughtTogether } =
+    await getProductRecommendations(rawProduct, 3);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-12">
@@ -108,13 +96,40 @@ async function ProductDetailContent({ params }: { params: Promise<{ slug: string
       {/* Technical Specifications */}
       <ProductSpecs specs={product.specs} />
 
-      {/* Related Products */}
-      {relatedProducts.length > 0 && (
+      {/* Frequently Bought Together (B2) */}
+      {frequentlyBoughtTogether.length > 0 && (
         <section className="space-y-6 border-t border-[#262a36] pt-10">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-black tracking-tight text-white">
-              More in {product.category.name}
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-2xl font-black tracking-tight text-white">
+                Frequently Bought Together
+              </h2>
+              <p className="mt-1 text-xs text-[#9ca3af]">
+                Compatible gear and common order pairings computed from store data.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {frequentlyBoughtTogether.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Similar Products (B2) */}
+      {similarProducts.length > 0 && (
+        <section className="space-y-6 border-t border-[#262a36] pt-10">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-2xl font-black tracking-tight text-white">
+                Similar Products
+              </h2>
+              <p className="mt-1 text-xs text-[#9ca3af]">
+                Ranked by category, hardware profile, and technical specification match.
+              </p>
+            </div>
             <Link
               href={`/category/${product.category.slug}`}
               className="text-sm font-semibold text-[#f59e0b] hover:underline"
@@ -124,7 +139,7 @@ async function ProductDetailContent({ params }: { params: Promise<{ slug: string
           </div>
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {relatedProducts.map((item) => (
+            {similarProducts.map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}
           </div>

@@ -39,8 +39,8 @@ Codes follow the project specification. Status values: `Planned`, `In progress`,
 | Code | Bonus Feature       | Points | Status          |
 | ---- | ------------------- | ------ | --------------- |
 | B1   | Filtered search     | 5      | Done            |
-| B2   | Recommendations     | 4      | Not implemented |
-| B4   | Sales dashboard     | 3      | Not implemented |
+| B2   | Recommendations     | 4      | Done            |
+| B4   | Sales dashboard     | 3      | Done            |
 | B5   | Discount codes      | 3      | Not implemented |
 | B6   | Transactional email | 5      | Not implemented |
 

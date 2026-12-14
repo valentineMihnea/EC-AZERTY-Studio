@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { toCatalogProductDTO } from '@/lib/catalog';
+import { getProductRecommendations } from '@/lib/recommendations';
 
 export async function GET(
   _request: NextRequest,
@@ -26,9 +27,14 @@ export async function GET(
       return NextResponse.json({ error: 'Product not found' }, { status: 404 });
     }
 
+    const { similarProducts, frequentlyBoughtTogether } =
+      await getProductRecommendations(product, 3);
+
     return NextResponse.json(
       {
         product: toCatalogProductDTO(product),
+        similarProducts,
+        frequentlyBoughtTogether,
       },
       { status: 200 }
     );
