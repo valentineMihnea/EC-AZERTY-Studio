@@ -121,7 +121,7 @@ export function ProductFilters({
             <input
               type="number"
               min="0"
-              step="1"
+              step="0.01"
               placeholder="Min €"
               value={filters.minPriceEuros}
               onChange={(e) => onChange({ minPriceEuros: e.target.value })}
@@ -132,7 +132,7 @@ export function ProductFilters({
             <input
               type="number"
               min="0"
-              step="1"
+              step="0.01"
               placeholder="Max €"
               value={filters.maxPriceEuros}
               onChange={(e) => onChange({ maxPriceEuros: e.target.value })}

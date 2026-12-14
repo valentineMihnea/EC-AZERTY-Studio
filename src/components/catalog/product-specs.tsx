@@ -37,10 +37,10 @@ export function ProductSpecs({ specs }: ProductSpecsProps) {
         {entries.map(([key, value]) => (
           <div
             key={key}
-            className="flex items-baseline justify-between gap-4 border-b border-[#262a36]/70 pb-3"
+            className="flex flex-col gap-1 border-b border-[#262a36]/70 pb-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
           >
-            <dt className="text-sm font-medium text-[#9ca3af]">{formatSpecKey(key)}</dt>
-            <dd className="text-right text-sm font-semibold text-[#f3f4f6]">
+            <dt className="text-xs font-medium text-[#9ca3af] sm:text-sm">{formatSpecKey(key)}</dt>
+            <dd className="break-words text-sm font-semibold text-[#f3f4f6] sm:text-right">
               {formatSpecValue(value)}
             </dd>
           </div>

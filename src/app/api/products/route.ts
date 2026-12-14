@@ -65,6 +65,9 @@ export async function GET(request: NextRequest) {
       case 'newest':
         orderBy = [{ createdAt: 'desc' }];
         break;
+      case 'oldest':
+        orderBy = [{ createdAt: 'asc' }];
+        break;
       case 'featured':
       default:
         orderBy = [{ isFeatured: 'desc' }, { createdAt: 'desc' }];

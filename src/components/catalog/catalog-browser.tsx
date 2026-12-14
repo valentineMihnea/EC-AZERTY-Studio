@@ -49,12 +49,22 @@ export function CatalogBrowser({
     return {
       search: searchParams.get('search') || '',
       category: lockedCategorySlug || searchParams.get('category') || '',
-      minPriceEuros: minParam ? String(Math.floor(Number(minParam) / 100)) : '',
-      maxPriceEuros: maxParam ? String(Math.floor(Number(maxParam) / 100)) : '',
+      minPriceEuros: minParam ? String(Number(minParam) / 100) : '',
+      maxPriceEuros: maxParam ? String(Number(maxParam) / 100) : '',
       inStockOnly: searchParams.get('inStockOnly') === 'true',
       sortBy: searchParams.get('sortBy') || 'featured',
     };
   }, [searchParams, lockedCategorySlug]);
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (filters.search.trim()) count += 1;
+    if (!lockedCategorySlug && filters.category && filters.category !== 'all') count += 1;
+    if (filters.minPriceEuros !== '') count += 1;
+    if (filters.maxPriceEuros !== '') count += 1;
+    if (filters.inStockOnly) count += 1;
+    return count;
+  }, [filters, lockedCategorySlug]);
 
   const page = useMemo(() => {
     const p = Number.parseInt(searchParams.get('page') || '1', 10);
@@ -200,12 +210,14 @@ export function CatalogBrowser({
             className="inline-flex items-center gap-2 rounded-lg border border-[#374151] bg-[#1a1d26] px-3 py-2 text-sm font-medium text-white lg:hidden"
           >
             <SlidersHorizontal className="h-4 w-4 text-[#f59e0b]" />
-            <span>Filters</span>
+            <span>
+              Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+            </span>
           </button>
 
           {/* Sort Dropdown */}
           <div className="flex items-center gap-2 rounded-lg border border-[#374151] bg-[#1a1d26] px-3 py-2">
-            <ArrowUpDown className="h-4 w-4 text-[#f59e0b]" />
+            <ArrowUpDown className="h-4 w-4 shrink-0 text-[#f59e0b]" />
             <select
               value={filters.sortBy}
               onChange={(e) => handleFilterChange({ sortBy: e.target.value })}
@@ -215,7 +227,8 @@ export function CatalogBrowser({
               <option value="featured" className="bg-[#1a1d26]">Featured</option>
               <option value="price-asc" className="bg-[#1a1d26]">Price: Low to High</option>
               <option value="price-desc" className="bg-[#1a1d26]">Price: High to Low</option>
-              <option value="newest" className="bg-[#1a1d26]">Newest</option>
+              <option value="newest" className="bg-[#1a1d26]">Date Added: Newest</option>
+              <option value="oldest" className="bg-[#1a1d26]">Date Added: Oldest</option>
             </select>
           </div>
         </div>
@@ -274,7 +287,7 @@ export function CatalogBrowser({
 
               {/* Pagination */}
               {pagination.totalPages > 1 && (
-                <div className="mt-10 flex items-center justify-center gap-4 border-t border-[#262a36] pt-6">
+                <div className="mt-10 flex flex-wrap items-center justify-center gap-3 border-t border-[#262a36] pt-6 sm:gap-4">
                   <button
                     type="button"
                     disabled={page <= 1}
