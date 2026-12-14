@@ -6,6 +6,10 @@ import { requireAuth } from '@/lib/auth';
 import { handleApiError, HttpError, parseJsonBody } from '@/lib/api-helpers';
 import { getStripeClient } from '@/lib/stripe';
 import {
+  validateAndCalculateDiscount,
+  type ValidatedDiscountDTO,
+} from '@/lib/discounts';
+import {
   calculateShippingCents,
   getDeliveryMethodOption,
   type OrderShippingSnapshot,
@@ -38,7 +42,7 @@ export async function POST(request: Request) {
     assertSameOrigin(request);
     const user = await requireAuth();
     const body = await parseJsonBody(request);
-    const { shippingAddress, deliveryMethod } = parseWithSchema(
+    const { shippingAddress, deliveryMethod, promoCode } = parseWithSchema(
       CheckoutRequestSchema,
       body
     );
@@ -75,8 +79,18 @@ export async function POST(request: Request) {
       (sum, item) => sum + item.product.price * item.quantity,
       0
     );
+
+    let appliedDiscount: ValidatedDiscountDTO | null = null;
+    if (promoCode && promoCode.trim().length > 0) {
+      appliedDiscount = await validateAndCalculateDiscount(
+        promoCode,
+        subtotalCents
+      );
+    }
+
+    const discountCents = appliedDiscount?.discountAmountCents ?? 0;
     const shippingCents = calculateShippingCents(subtotalCents, deliveryMethod);
-    const totalAmount = subtotalCents + shippingCents;
+    const totalAmount = Math.max(0, subtotalCents - discountCents + shippingCents);
     const deliveryOption = getDeliveryMethodOption(deliveryMethod);
 
     const shippingSnapshot: OrderShippingSnapshot = {
@@ -85,6 +99,12 @@ export async function POST(request: Request) {
       deliveryLabel: deliveryOption.label,
       subtotalCents,
       shippingCents,
+      ...(appliedDiscount
+        ? {
+            discountCode: appliedDiscount.code,
+            discountCents,
+          }
+        : {}),
     };
 
     const orderNumber = generateOrderNumber();
@@ -138,14 +158,33 @@ export async function POST(request: Request) {
 
     let session;
     try {
+      let stripeDiscounts: Array<{ coupon: string }> | undefined;
+      if (appliedDiscount && discountCents > 0) {
+        const coupon = await stripe.coupons.create({
+          amount_off: discountCents,
+          currency: 'eur',
+          duration: 'once',
+          name: `Promo ${appliedDiscount.code}`,
+        });
+        stripeDiscounts = [{ coupon: coupon.id }];
+      }
+
       session = await stripe.checkout.sessions.create({
         mode: 'payment',
         customer_email: user.email,
         line_items: lineItems,
+        ...(stripeDiscounts ? { discounts: stripeDiscounts } : {}),
         metadata: {
           orderId: order.id,
           orderNumber: order.orderNumber,
           userId: user.id,
+          ...(appliedDiscount
+            ? {
+                discountId: appliedDiscount.id,
+                discountCode: appliedDiscount.code,
+                discountMaxUses: String(appliedDiscount.maxUses),
+              }
+            : {}),
         },
         success_url: `${origin}/checkout/success?orderNumber=${encodeURIComponent(order.orderNumber)}&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/checkout/cancel?orderNumber=${encodeURIComponent(order.orderNumber)}`,

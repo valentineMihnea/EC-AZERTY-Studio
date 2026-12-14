@@ -14,6 +14,7 @@ async function main() {
   await prisma.category.deleteMany();
   await prisma.user.deleteMany();
   await prisma.stripeEvent.deleteMany();
+  await prisma.discountCode.deleteMany();
 
   // 2. Seed Default Users
   console.log('Creating initial users with hashed credentials...');
@@ -748,11 +749,47 @@ async function main() {
     });
   }
 
+  // 5. Seed Promotional Discount Codes (B5)
+  console.log('Creating promotional discount codes...');
+  const ninetyDaysFromNow = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
+  await prisma.discountCode.createMany({
+    data: [
+      {
+        code: 'AZERTY10',
+        discountPercent: 10,
+        discountCents: null,
+        expiresAt: ninetyDaysFromNow,
+        maxUses: 100,
+        usedCount: 0,
+        isActive: true,
+      },
+      {
+        code: 'BUILD15',
+        discountPercent: null,
+        discountCents: 1500, // €15.00 fixed off
+        expiresAt: ninetyDaysFromNow,
+        maxUses: 50,
+        usedCount: 0,
+        isActive: true,
+      },
+      {
+        code: 'EXPIRED20',
+        discountPercent: 20,
+        discountCents: null,
+        expiresAt: new Date('2025-01-01T00:00:00Z'),
+        maxUses: 10,
+        usedCount: 0,
+        isActive: true,
+      },
+    ],
+  });
+
   console.log('Seeding completed successfully!');
   console.log(`Summary:`);
   console.log(`- 2 Users (1 Admin, 1 Customer)`);
   console.log(`- 5 Categories`);
   console.log(`- 35 Products (7 per Category)`);
+  console.log(`- 3 Discount Codes (AZERTY10, BUILD15, EXPIRED20)`);
 }
 
 main()

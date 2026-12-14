@@ -156,8 +156,21 @@ async function OrderHistoryContent() {
                     </ul>
                   </div>
 
-                  {(order.shippingAddress?.deliveryLabel || addressParts.length > 0) && (
+                  {(order.shippingAddress?.deliveryLabel ||
+                    addressParts.length > 0 ||
+                    order.shippingAddress?.discountCode) && (
                     <div className="grid gap-3 border-t border-[#262a36] pt-4 text-xs text-[#d1d5db] sm:grid-cols-2">
+                      {order.shippingAddress?.discountCode &&
+                        typeof order.shippingAddress?.discountCents === 'number' && (
+                          <div className="sm:col-span-2 flex items-center justify-between rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs">
+                            <span className="font-semibold text-emerald-300">
+                              Promo Code Applied: <span className="font-mono">{order.shippingAddress.discountCode}</span>
+                            </span>
+                            <span className="font-bold text-emerald-400">
+                              -{formatPrice(order.shippingAddress.discountCents)}
+                            </span>
+                          </div>
+                        )}
                       {order.shippingAddress?.deliveryLabel && (
                         <div className="flex items-start gap-2">
                           <Truck className="mt-0.5 h-4 w-4 shrink-0 text-[#f59e0b]" />

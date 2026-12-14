@@ -19,6 +19,8 @@ export interface OrderShippingInfo {
   deliveryLabel?: string;
   subtotalCents?: number;
   shippingCents?: number;
+  discountCode?: string;
+  discountCents?: number;
 }
 
 export interface OrderHistoryDTO {

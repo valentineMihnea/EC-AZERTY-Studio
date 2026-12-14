@@ -41,7 +41,7 @@ const EMPTY_CART: CartDTO = {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user, isLoading: isAuthLoading, refreshSession } = useAuth();
   const [cart, setCart] = useState<CartDTO>(EMPTY_CART);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
@@ -101,12 +101,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return { success: false, error: data.error || 'Failed to add to cart' };
       }
 
+      if (res.headers.get('x-session-expired') === '1') {
+        void refreshSession();
+      }
+
       setCart(data);
       return { success: true };
     } catch {
       return { success: false, error: 'Network error while updating cart' };
     }
-  }, []);
+  }, [refreshSession]);
 
   const updateQuantity = useCallback(async (itemId: string, quantity: number) => {
     try {

@@ -1,10 +1,13 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
+import { SESSION_COOKIE_NAME } from '@/lib/auth';
 import { handleApiError, parseJsonBody } from '@/lib/api-helpers';
 import {
   addCartItem,
   CART_COOKIE_MAX_AGE_SECONDS,
   CART_SESSION_COOKIE_NAME,
+  extractCartSessionIdFromRequest,
   getCartDTO,
   getCartIdentity,
 } from '@/lib/cart';
@@ -32,13 +35,37 @@ export async function POST(request: Request) {
 
     const identity = await getCartIdentity(request);
     let createdGuestSessionId: string | null = null;
+    let clearedStaleSession = false;
 
     if (!identity.userId && !identity.sessionId) {
       createdGuestSessionId = crypto.randomUUID();
       identity.sessionId = createdGuestSessionId;
     }
 
-    const cart = await addCartItem(identity, productId, quantity);
+    let cart;
+    try {
+      cart = await addCartItem(identity, productId, quantity);
+    } catch (err) {
+      if (
+        identity.userId &&
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2003'
+      ) {
+        // Stale JWT after database re-seed: fall back to guest cart & clear stale session cookie
+        const fallbackSessionId =
+          extractCartSessionIdFromRequest(request) || crypto.randomUUID();
+        createdGuestSessionId = fallbackSessionId;
+        clearedStaleSession = true;
+        cart = await addCartItem(
+          { userId: null, sessionId: fallbackSessionId },
+          productId,
+          quantity
+        );
+      } else {
+        throw err;
+      }
+    }
+
     const response = NextResponse.json(cart, { status: 200 });
 
     if (createdGuestSessionId) {
@@ -49,6 +76,17 @@ export async function POST(request: Request) {
         path: '/',
         maxAge: CART_COOKIE_MAX_AGE_SECONDS,
       });
+    }
+
+    if (clearedStaleSession) {
+      response.cookies.set(SESSION_COOKIE_NAME, '', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 0,
+      });
+      response.headers.set('X-Session-Expired', '1');
     }
 
     return response;

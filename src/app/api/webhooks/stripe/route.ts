@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
-import { OrderStatus } from '@prisma/client';
+import { Order, OrderItem, OrderStatus } from '@prisma/client';
 import type Stripe from 'stripe';
 import prisma from '@/lib/prisma';
 import { getStripeClient, getStripeWebhookSecret } from '@/lib/stripe';
+import { toOrderHistoryDTO } from '@/lib/orders';
+import { sendOrderConfirmationEmail } from '@/lib/email';
 
 class InsufficientStockWebhookError extends Error {
   constructor(productName: string) {
@@ -68,13 +70,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true }, { status: 200 });
     }
 
+    let confirmedOrder: (Order & { items: OrderItem[] }) | null = null;
+
     try {
-      await prisma.$transaction(async (tx) => {
+      confirmedOrder = await prisma.$transaction(async (tx) => {
         const existingEvent = await tx.stripeEvent.findUnique({
           where: { id: event.id },
         });
         if (existingEvent) {
-          return;
+          return null;
         }
 
         await tx.stripeEvent.create({
@@ -88,7 +92,7 @@ export async function POST(request: Request) {
         });
 
         if (!order || order.status !== OrderStatus.PENDING) {
-          return;
+          return null;
         }
 
         for (const item of order.items) {
@@ -107,6 +111,22 @@ export async function POST(request: Request) {
           }
         }
 
+        if (session.metadata?.discountId) {
+          const maxUses = Number(session.metadata.discountMaxUses || '0');
+          await tx.discountCode.updateMany({
+            where: {
+              id: session.metadata.discountId,
+              isActive: true,
+              ...(Number.isFinite(maxUses) && maxUses > 0
+                ? { usedCount: { lt: maxUses } }
+                : {}),
+            },
+            data: {
+              usedCount: { increment: 1 },
+            },
+          });
+        }
+
         await tx.order.update({
           where: { id: order.id },
           data: {
@@ -120,6 +140,12 @@ export async function POST(request: Request) {
             where: { userId: order.userId },
           });
         }
+
+        return {
+          ...order,
+          status: OrderStatus.PAID,
+          stripePaymentIntentId: paymentIntentId,
+        };
       });
     } catch (error) {
       if (error instanceof InsufficientStockWebhookError) {
@@ -127,7 +153,10 @@ export async function POST(request: Request) {
           try {
             await stripe.refunds.create({ payment_intent: paymentIntentId });
           } catch (refundError) {
-            console.error('Automatic Stripe refund failed after stock conflict:', refundError);
+            console.error(
+              'Automatic Stripe refund failed after stock conflict:',
+              refundError
+            );
           }
         }
         return NextResponse.json({ error: error.message }, { status: 409 });
@@ -138,6 +167,14 @@ export async function POST(request: Request) {
         { error: 'Failed to process payment confirmation' },
         { status: 500 }
       );
+    }
+
+    if (confirmedOrder && confirmedOrder.createdAt && confirmedOrder.updatedAt) {
+      try {
+        await sendOrderConfirmationEmail(toOrderHistoryDTO(confirmedOrder));
+      } catch (emailError) {
+        console.error('Failed to send order confirmation email:', emailError);
+      }
     }
 
     return NextResponse.json({ received: true }, { status: 200 });

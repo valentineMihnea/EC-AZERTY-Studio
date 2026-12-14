@@ -26,6 +26,8 @@ import {
   ShoppingBag,
   Keyboard,
   Lock,
+  Tag,
+  X,
 } from 'lucide-react';
 
 const EMPTY_ADDRESS: ShippingAddressDTO = {
@@ -55,6 +57,14 @@ export default function CheckoutPage() {
   const [addressLoaded, setAddressLoaded] = useState<boolean>(false);
   const [deliveryMethod, setDeliveryMethod] =
     useState<DeliveryMethodId>('standard');
+  const [promoInput, setPromoInput] = useState<string>('');
+  const [appliedPromo, setAppliedPromo] = useState<{
+    code: string;
+    label: string;
+    discountAmountCents: number;
+  } | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
+  const [isApplyingPromo, setIsApplyingPromo] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
@@ -122,10 +132,54 @@ export default function CheckoutPage() {
     );
   }
 
+  const discountCents = appliedPromo?.discountAmountCents ?? 0;
   const shippingCents = calculateShippingCents(subtotalCents, deliveryMethod);
-  const totalCents = subtotalCents + shippingCents;
+  const totalCents = Math.max(0, subtotalCents - discountCents + shippingCents);
   const freeStandardEligible = isFreeShipping(subtotalCents);
   const selectedDelivery = DELIVERY_METHODS[deliveryMethod];
+
+  const handleApplyPromo = async () => {
+    const trimmed = promoInput.trim();
+    if (!trimmed) {
+      setPromoError('Please enter a promo code');
+      return;
+    }
+
+    setPromoError(null);
+    setIsApplyingPromo(true);
+
+    try {
+      const res = await fetch('/api/discounts/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: trimmed }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setAppliedPromo(null);
+        setPromoError(data.error || 'Invalid promo code');
+        return;
+      }
+
+      setAppliedPromo({
+        code: data.discount.code,
+        label: data.discount.label,
+        discountAmountCents: data.discount.discountAmountCents,
+      });
+      setPromoInput(data.discount.code);
+    } catch {
+      setPromoError('Network error while validating promo code');
+    } finally {
+      setIsApplyingPromo(false);
+    }
+  };
+
+  const handleRemovePromo = () => {
+    setAppliedPromo(null);
+    setPromoInput('');
+    setPromoError(null);
+  };
 
   const handleAddressChange = (
     field: keyof ShippingAddressDTO,
@@ -169,6 +223,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           shippingAddress: address,
           deliveryMethod,
+          ...(appliedPromo ? { promoCode: appliedPromo.code } : {}),
         }),
       });
 
@@ -554,6 +609,59 @@ export default function CheckoutPage() {
                   ))}
                 </div>
 
+                <div className="rounded-xl border border-[#262a36] bg-[#0f1117] p-4 space-y-3">
+                  <div className="flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-[#9ca3af]">
+                    <Tag className="h-3.5 w-3.5 text-[#f59e0b]" />
+                    <span>Discount Code (Optional)</span>
+                  </div>
+
+                  {appliedPromo ? (
+                    <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs">
+                      <div>
+                        <span className="font-bold text-emerald-300">
+                          {appliedPromo.label}
+                        </span>
+                        <span className="ml-2 font-semibold text-emerald-400">
+                          (-{formatPrice(appliedPromo.discountAmountCents)})
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleRemovePromo}
+                        className="inline-flex items-center space-x-1 text-xs font-semibold text-[#9ca3af] hover:text-white"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <input
+                        type="text"
+                        value={promoInput}
+                        onChange={(e) => {
+                          setPromoInput(e.target.value.toUpperCase());
+                          setPromoError(null);
+                        }}
+                        placeholder="Try AZERTY10 or BUILD15"
+                        className="flex-1 rounded-lg border border-[#374151] bg-[#1a1d26] px-3.5 py-2 text-sm font-mono uppercase text-white placeholder-[#6b7280] focus:border-[#f59e0b] focus:outline-none focus:ring-1 focus:ring-[#f59e0b]"
+                      />
+                      <button
+                        type="button"
+                        disabled={isApplyingPromo}
+                        onClick={handleApplyPromo}
+                        className="rounded-lg border border-[#f59e0b] bg-[#f59e0b]/10 px-4 py-2 text-xs font-bold text-[#f59e0b] transition hover:bg-[#f59e0b] hover:text-black disabled:opacity-50"
+                      >
+                        {isApplyingPromo ? 'Checking...' : 'Apply Code'}
+                      </button>
+                    </div>
+                  )}
+
+                  {promoError && (
+                    <p className="text-xs text-red-400">{promoError}</p>
+                  )}
+                </div>
+
                 <div className="flex items-center justify-between pt-2">
                   <button
                     type="button"
@@ -639,6 +747,14 @@ export default function CheckoutPage() {
                   {formatPrice(subtotalCents)}
                 </span>
               </div>
+              {appliedPromo && (
+                <div className="flex justify-between text-emerald-400">
+                  <span>Promo ({appliedPromo.code})</span>
+                  <span className="font-semibold">
+                    -{formatPrice(discountCents)}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-[#9ca3af]">
                 <span>{selectedDelivery.label.split(' (')[0]}</span>
                 <span

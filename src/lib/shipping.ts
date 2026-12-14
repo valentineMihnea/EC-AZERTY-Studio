@@ -16,6 +16,8 @@ export interface OrderShippingSnapshot extends ShippingAddressDTO {
   deliveryLabel: string;
   subtotalCents: number;
   shippingCents: number;
+  discountCode?: string;
+  discountCents?: number;
 }
 
 export interface DeliveryMethodOption {

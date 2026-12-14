@@ -55,6 +55,53 @@ export const UpdateCartItemSchema = z.object({
 export const CheckoutRequestSchema = z.object({
   shippingAddress: ShippingAddressSchema,
   deliveryMethod: DeliveryMethodSchema,
+  promoCode: z
+    .string()
+    .trim()
+    .max(40, 'Promo code is too long')
+    .optional(),
+});
+
+export const ValidatePromoSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, 'Please enter a promo code')
+    .max(40, 'Promo code is too long'),
+});
+
+export const AdminDiscountCreateSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .min(2, 'Code must be at least 2 characters')
+      .max(40, 'Code is too long'),
+    discountType: z.enum(['percent', 'fixed']),
+    value: z
+      .number({ error: 'Discount value must be a whole number' })
+      .int('Discount value must be a whole number')
+      .min(1, 'Discount value must be greater than 0'),
+    maxUses: z
+      .number({ error: 'Max uses must be a whole number' })
+      .int('Max uses must be a whole number')
+      .min(1, 'Max uses must be at least 1')
+      .max(100000),
+    expiresAt: z.string().trim().nullable().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.discountType === 'percent' && data.value > 90) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Percentage discount cannot exceed 90%',
+        path: ['value'],
+      });
+    }
+  });
+
+export const AdminDiscountToggleSchema = z.object({
+  isActive: z.boolean(),
 });
 
 export function formatZodError(error: z.ZodError): string {

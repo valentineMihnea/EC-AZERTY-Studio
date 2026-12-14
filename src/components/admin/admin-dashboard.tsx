@@ -8,6 +8,7 @@ import { AdminProductsTab } from './admin-products-tab';
 import { AdminCategoriesTab } from './admin-categories-tab';
 import { AdminOrdersTab } from './admin-orders-tab';
 import { AdminAnalyticsTab } from './admin-analytics-tab';
+import { AdminDiscountsTab } from './admin-discounts-tab';
 import {
   AlertTriangle,
   BarChart3,
@@ -16,13 +17,14 @@ import {
   PackageCheck,
   Shield,
   ShoppingBag,
+  Tag,
 } from 'lucide-react';
 
 interface AdminDashboardProps {
   adminName: string;
 }
 
-type AdminTab = 'products' | 'categories' | 'orders' | 'analytics';
+type AdminTab = 'products' | 'categories' | 'orders' | 'discounts' | 'analytics';
 
 export function AdminDashboard({ adminName }: AdminDashboardProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('products');
@@ -179,6 +181,19 @@ export function AdminDashboard({ adminName }: AdminDashboardProps) {
 
           <button
             type="button"
+            onClick={() => setActiveTab('discounts')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
+              activeTab === 'discounts'
+                ? 'bg-[#f59e0b] text-black'
+                : 'border border-[#374151] bg-[#0f1117] text-[#d1d5db] hover:border-[#f59e0b]'
+            }`}
+          >
+            <Tag className="h-4 w-4" />
+            <span>Discounts</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('analytics')}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
               activeTab === 'analytics'
@@ -275,6 +290,8 @@ export function AdminDashboard({ adminName }: AdminDashboardProps) {
           onRefresh={loadAll}
           onNotify={notify}
         />
+      ) : activeTab === 'discounts' ? (
+        <AdminDiscountsTab onNotify={notify} />
       ) : (
         <AdminAnalyticsTab />
       )}
