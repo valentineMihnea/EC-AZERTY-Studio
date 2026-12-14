@@ -2,21 +2,27 @@
 
 import React, { useState } from 'react';
 import { FREE_SHIPPING_THRESHOLD_CENTS, formatPrice, isFreeShipping } from '@/lib/catalog';
-import { Minus, Plus, ShoppingBag, Check, Truck, Zap } from 'lucide-react';
+import { useCart } from '@/components/cart/cart-provider';
+import { Minus, Plus, ShoppingBag, Check, Truck, ShieldCheck } from 'lucide-react';
 
 interface ProductPurchaseActionsProps {
+  productId: string;
   productName: string;
   price: number;
   stock: number;
 }
 
 export function ProductPurchaseActions({
+  productId,
   productName,
   price,
   stock,
 }: ProductPurchaseActionsProps) {
+  const { addItem, openDrawer } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const isOutOfStock = stock <= 0;
   const maxQuantity = Math.max(1, stock);
@@ -35,10 +41,21 @@ export function ProductPurchaseActions({
     setQuantity((prev) => Math.min(maxQuantity, prev + 1));
   };
 
-  const handleAddToCart = () => {
-    if (isOutOfStock) return;
-    setAdded(true);
-    setTimeout(() => setAdded(false), 1800);
+  const handleAddToCart = async () => {
+    if (isOutOfStock || isAdding) return;
+    setError(null);
+    setIsAdding(true);
+
+    const result = await addItem(productId, quantity);
+    setIsAdding(false);
+
+    if (result.success) {
+      setAdded(true);
+      openDrawer();
+      setTimeout(() => setAdded(false), 1800);
+    } else {
+      setError(result.error || 'Could not add item to cart');
+    }
   };
 
   return (
@@ -80,7 +97,7 @@ export function ProductPurchaseActions({
       <div className="space-y-3">
         <button
           type="button"
-          disabled={isOutOfStock}
+          disabled={isOutOfStock || isAdding}
           onClick={handleAddToCart}
           className={`flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold transition ${
             isOutOfStock
@@ -109,10 +126,16 @@ export function ProductPurchaseActions({
           )}
         </button>
 
+        {error && (
+          <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+            {error}
+          </p>
+        )}
+
         {!isOutOfStock && (
           <div className="flex items-center justify-center gap-2 rounded-xl border border-[#262a36] bg-[#1a1d26]/60 px-4 py-2.5 text-xs text-[#9ca3af]">
-            <Zap className="h-3.5 w-3.5 text-[#f59e0b]" />
-            <span>Instant Stripe checkout coming in Week 8</span>
+            <ShieldCheck className="h-3.5 w-3.5 text-[#f59e0b]" />
+            <span>Secure Stripe checkout &amp; real-time stock reservation</span>
           </div>
         )}
       </div>

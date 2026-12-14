@@ -4,10 +4,12 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-provider';
-import { User, Shield, LogOut, Search } from 'lucide-react';
+import { useCart } from '@/components/cart/cart-provider';
+import { User, Shield, LogOut, Search, ShoppingBag } from 'lucide-react';
 
 export function Navbar() {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { itemCount, openDrawer } = useCart();
   const [searchQuery, setSearchQuery] = useState('');
   const router = useRouter();
 
@@ -72,7 +74,7 @@ export function Navbar() {
           </div>
         </form>
 
-        <div className="flex items-center space-x-4 text-sm shrink-0">
+        <div className="flex items-center space-x-3 text-sm shrink-0">
           <Link
             href="/products"
             className="sm:hidden rounded-md p-1.5 text-[#9ca3af] hover:bg-[#1a1d26] hover:text-white transition"
@@ -80,6 +82,19 @@ export function Navbar() {
           >
             <Search className="h-4 w-4" />
           </Link>
+
+          <button
+            type="button"
+            onClick={openDrawer}
+            aria-label="Open shopping cart"
+            className="relative inline-flex items-center space-x-1.5 rounded-lg border border-[#374151] bg-[#1a1d26] px-3 py-1.5 text-xs font-semibold text-[#f3f4f6] transition hover:border-[#f59e0b] hover:text-white"
+          >
+            <ShoppingBag className="h-4 w-4 text-[#f59e0b]" />
+            <span className="hidden sm:inline">Cart</span>
+            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[#f59e0b] px-1.5 py-0.5 text-[11px] font-bold text-black">
+              {itemCount}
+            </span>
+          </button>
 
           {!isLoading && (
             <>

@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/auth';
 import { toCatalogProductDTO } from '@/lib/catalog';
 import { handleApiError, HttpError, parseJsonBody } from '@/lib/api-helpers';
 import { parseProductPayload } from '@/lib/admin-validation';
+import { assertSameOrigin } from '@/lib/validation';
 
 export async function GET(request: NextRequest) {
   try {
@@ -51,6 +52,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: Request) {
   try {
+    assertSameOrigin(request);
     await requireAdmin();
     const body = await parseJsonBody(request);
     const input = parseProductPayload(body, { partial: false });

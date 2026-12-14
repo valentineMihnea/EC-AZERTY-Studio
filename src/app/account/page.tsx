@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/components/auth/auth-provider';
+import { SavedAddressCard } from '@/components/account/saved-address-card';
 import { User, Mail, Shield, ShoppingBag, Settings, LogOut } from 'lucide-react';
 
 export default function AccountPage() {
@@ -135,6 +136,9 @@ export default function AccountPage() {
             </div>
           )}
         </div>
+
+        {/* Saved Delivery Address (Mihai - A4) */}
+        <SavedAddressCard defaultName={user.name} />
       </div>
     </main>
   );

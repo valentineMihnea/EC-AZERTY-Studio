@@ -2,9 +2,11 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { handleApiError, HttpError } from '@/lib/api-helpers';
 import { saveUploadedImage } from '@/lib/uploads';
+import { assertSameOrigin } from '@/lib/validation';
 
 export async function POST(request: Request) {
   try {
+    assertSameOrigin(request);
     await requireAdmin();
 
     const formData = await request.formData();

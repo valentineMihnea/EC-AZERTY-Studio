@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { handleApiError, parseJsonBody } from '@/lib/api-helpers';
 import { parseCategoryPayload } from '@/lib/admin-validation';
+import { assertSameOrigin } from '@/lib/validation';
 
 export async function GET() {
   try {
@@ -37,6 +38,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    assertSameOrigin(request);
     await requireAdmin();
     const body = await parseJsonBody(request);
     const input = parseCategoryPayload(body, { partial: false });

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CatalogProductDTO, formatPrice } from '@/lib/catalog';
+import { useCart } from '@/components/cart/cart-provider';
 import { StockBadge } from './stock-badge';
 import { ShoppingBag, Check, Sparkles, Keyboard } from 'lucide-react';
 
@@ -35,18 +36,32 @@ function getSpecHighlights(specs: Record<string, string | number | boolean>): st
 }
 
 export function ProductCard({ product }: ProductCardProps) {
+  const { addItem, openDrawer } = useCart();
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [cartError, setCartError] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
 
   const imageUrl = product.images[0];
   const specSummary = getSpecHighlights(product.specs);
 
-  const handleAddToCart = (e: React.MouseEvent) => {
+  const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (product.isOutOfStock) return;
-    setAddedFeedback(true);
-    setTimeout(() => setAddedFeedback(false), 1500);
+    if (product.isOutOfStock || isAdding) return;
+
+    setCartError(null);
+    setIsAdding(true);
+    const result = await addItem(product.id, 1);
+    setIsAdding(false);
+
+    if (result.success) {
+      setAddedFeedback(true);
+      openDrawer();
+      setTimeout(() => setAddedFeedback(false), 1500);
+    } else if (result.error) {
+      setCartError(result.error);
+    }
   };
 
   return (
@@ -107,7 +122,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="mt-4 pt-3 border-t border-[#262a36] flex items-center gap-2">
           <button
             type="button"
-            disabled={product.isOutOfStock}
+            disabled={product.isOutOfStock || isAdding}
             onClick={handleAddToCart}
             className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition ${
               product.isOutOfStock
@@ -138,6 +153,9 @@ export function ProductCard({ product }: ProductCardProps) {
             Specs
           </Link>
         </div>
+        {cartError && (
+          <p className="mt-2 text-xs text-red-400">{cartError}</p>
+        )}
       </div>
     </div>
   );

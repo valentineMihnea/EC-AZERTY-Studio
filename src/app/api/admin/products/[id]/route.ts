@@ -4,12 +4,14 @@ import { requireAdmin } from '@/lib/auth';
 import { toCatalogProductDTO } from '@/lib/catalog';
 import { handleApiError, HttpError, parseJsonBody } from '@/lib/api-helpers';
 import { parseProductPayload } from '@/lib/admin-validation';
+import { assertSameOrigin } from '@/lib/validation';
 
 export async function PUT(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    assertSameOrigin(request);
     await requireAdmin();
     const { id } = await context.params;
     const body = await parseJsonBody(request);
@@ -45,10 +47,11 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    assertSameOrigin(request);
     await requireAdmin();
     const { id } = await context.params;
 

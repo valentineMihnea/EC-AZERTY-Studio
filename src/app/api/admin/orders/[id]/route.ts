@@ -3,6 +3,7 @@ import { OrderStatus } from '@prisma/client';
 import { requireAdmin } from '@/lib/auth';
 import { handleApiError, HttpError, parseJsonBody } from '@/lib/api-helpers';
 import { toOrderHistoryDTO, transitionOrderStatusWithStock } from '@/lib/orders';
+import { assertSameOrigin } from '@/lib/validation';
 
 const VALID_STATUSES = new Set<string>(Object.values(OrderStatus));
 
@@ -11,6 +12,7 @@ export async function PUT(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    assertSameOrigin(request);
     await requireAdmin();
     const { id } = await context.params;
     const body = await parseJsonBody(request);

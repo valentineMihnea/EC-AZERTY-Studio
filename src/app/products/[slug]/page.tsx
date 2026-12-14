@@ -96,6 +96,7 @@ async function ProductDetailContent({ params }: { params: Promise<{ slug: string
 
           <div className="border-t border-[#262a36] pt-6">
             <ProductPurchaseActions
+              productId={product.id}
               productName={product.name}
               price={product.price}
               stock={product.stock}
